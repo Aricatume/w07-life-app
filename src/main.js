@@ -1,59 +1,46 @@
-// App boot: i18n, onboarding, UI wiring.
+// App boot: i18n -> onboarding -> game. One thin orchestrator.
 import "./style.css";
 import { applyLang, t } from "./i18n.js";
 import { load, save } from "./storage.js";
 import { initOnboarding } from "./onboarding.js";
+import { App } from "./app.js";
+import { openConstructor, openPatterns, openHint } from "./modals.js";
+import { openTutorial } from "./tutorial.js";
 
-function wireLangToggle() {
-  const btn = document.getElementById("btn-lang");
-  btn.addEventListener("click", () => {
+let app = null;
+
+function initApp() {
+  app = new App({
+    openHint: (cell) => openHint(app, cell),
+  });
+
+  document.getElementById("btn-constructor").addEventListener("click", () => openConstructor(app));
+  document.getElementById("btn-patterns").addEventListener("click", () => openPatterns(app));
+  document.getElementById("btn-open-guide").addEventListener("click", () => openTutorial(app));
+
+  const langBtn = document.getElementById("btn-lang");
+  langBtn.addEventListener("click", () => {
     const next = applyLang(document.documentElement.lang === "ru" ? "en" : "ru");
     save("lang", next);
-    // Re-render dynamic labels that i18n owns.
-    document.getElementById("btn-play").textContent = running ? t("pause") : t("play");
-    updateStats();
+    refreshDynamicLabels();
   });
-  return btn;
+
+  // keep the board crisp on rotation / resize
+  new ResizeObserver(() => app.renderer.resize()).observe(document.getElementById("board").parentElement);
+  window.addEventListener("orientationchange", () => app.renderer.resize());
 }
 
-let running = false;
-let generation = 0;
-let population = 0;
-
-function setRunning(next) {
-  running = next;
-  document.getElementById("btn-play").textContent = running ? t("pause") : t("play");
-}
-
-function updateStats() {
-  document.getElementById("stat-gen").setAttribute("data-arg", String(generation));
-  document.getElementById("stat-pop").setAttribute("data-arg", String(population));
-  document.getElementById("stat-gen").textContent = t("statGen", [generation]);
-  document.getElementById("stat-pop").textContent = t("statPop", [population]);
-}
-
-function wirePlay() {
-  const btn = document.getElementById("btn-play");
-  btn.addEventListener("click", () => {
-    setRunning(!running);
-    if (running) generation += 1;
-    updateStats();
-  });
-}
-
-function wireGuide() {
-  document.getElementById("btn-open-guide").addEventListener("click", () => {
-    initOnboarding(() => {}, { force: true });
-  });
+function refreshDynamicLabels() {
+  if (!app) return;
+  document.getElementById("btn-play").textContent = app.running ? t("pause") : t("play");
+  document.getElementById("btn-eraser").textContent = app.drawMode === "pen" ? t("eraser") : t("pen");
+  app.reflectRule();
+  app.refreshStats();
 }
 
 function boot() {
   applyLang(load("lang", "ru"));
-  wireLangToggle();
-  wirePlay();
-  wireGuide();
-  updateStats();
-  initOnboarding(() => {});
+  initOnboarding(initApp);
 }
 
 boot();

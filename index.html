@@ -47,11 +47,17 @@
       <button id="btn-random" class="btn" type="button" data-i18n="random">Случайно</button>
       <button id="btn-constructor" class="btn" type="button" data-i18n="constructor">Конструктор</button>
       <button id="btn-patterns" class="btn" type="button" data-i18n="patterns">Узоры</button>
+      <button id="btn-eraser" class="btn" type="button" data-i18n="eraser">Ластик</button>
     </section>
 
     <section class="speed-row" aria-label="Скорость">
       <label for="speed" data-i18n="speed">Скорость</label>
       <input id="speed" type="range" min="0" max="10" step="1" value="5" aria-label="Скорость симуляции" />
+    </section>
+
+    <section class="speed-row" aria-label="Плотность">
+      <label for="density" data-i18n="density">Плотность</label>
+      <input id="density" type="range" min="5" max="60" step="5" value="20" aria-label="Плотность случайного заполнения" />
     </section>
   </main>
 
@@ -60,6 +66,11 @@
       <div class="slide" data-slide="0">
         <h2 data-i18n="ob1Title">Клетки живут по простым правилам</h2>
         <p data-i18n="ob1Text">Поле — это мир клеток. Каждая клетка видит только 8 соседей. Всё остальное — математика.</p>
+        <ul class="ob-bullets">
+          <li data-i18n="ob1b1">Рисуй клетки пальцем</li>
+          <li data-i18n="ob1b2">Запускай время и наблюдай</li>
+          <li data-i18n="ob1b3">Меняй правила и изобретай свои</li>
+        </ul>
         <p class="muted" data-i18n="ob1Hint">Ты можешь рисовать пальцем и запускать время.</p>
       </div>
       <div class="slide" hidden data-slide="1">

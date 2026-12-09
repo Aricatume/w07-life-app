@@ -239,6 +239,23 @@ body.has-onboarding .shell {
   font-size: 14px;
 }
 
+.ob-bullets {
+  margin: 4px 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ob-bullets li {
+  font-size: 15px;
+  color: #c9f4fb;
+}
+
+.ob-bullets li::marker {
+  color: var(--accent);
+}
+
 .ob-actions {
   display: flex;
   flex-direction: column;
