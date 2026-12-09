@@ -1,0 +1,184 @@
+// Renderer3D: Three.js cube of instanced voxels with age-coloured neon cells.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { MAX_AGE_3D } from "./world3d.js";
+
+const tmpColor = new THREE.Color();
+const tmpMatrix = new THREE.Matrix4();
+const tmpPos = new THREE.Vector3();
+
+function voxelColor(age) {
+  const a = Math.min(age, MAX_AGE_3D);
+  if (a <= 1) return tmpColor.setHSL(0.52, 1.0, 0.88); // newborn flash, near-white cyan
+  const t = (a - 1) / (MAX_AGE_3D - 1);
+  return tmpColor.setHSL(0.52 + t * 0.22, 0.95, 0.62 - t * 0.28);
+}
+
+export class Renderer3D {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {import('./world3d.js').World3D} world
+   */
+  constructor(canvas, world) {
+    this.canvas = canvas;
+    this.world = world;
+    this.disposed = false;
+    this.lastTap = null;
+
+    const dpr = Math.min(1.75, window.devicePixelRatio || 1);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setClearColor(0x04060b, 1);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    this.camera.position.set(0.9, 0.65, 1.15).multiplyScalar(world.n * 0.9);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enablePan = false;
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = world.n * 0.45;
+    this.controls.maxDistance = world.n * 3.2;
+    this.controls.target.set(0, 0, 0);
+
+    this.buildCube();
+    this.buildVoxels();
+    this.resize();
+    this.syncVoxels();
+  }
+
+  buildCube() {
+    const n = this.world.n;
+    const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(n, n, n));
+    const mat = new THREE.LineBasicMaterial({ color: 0x2a4a75, transparent: true, opacity: 0.55 });
+    this.cage = new THREE.LineSegments(geo, mat);
+    this.scene.add(this.cage);
+  }
+
+  buildVoxels() {
+    const n = this.world.n;
+    const count = n * n * n;
+    this.wasAlive = new Uint8Array(count);
+    const geo = new THREE.BoxGeometry(0.86, 0.86, 0.86);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.inst = new THREE.InstancedMesh(geo, mat, count);
+    this.inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.inst.frustumCulled = false;
+    const zero = new THREE.Color(0x000000);
+    for (let i = 0; i < count; i++) this.inst.setColorAt(i, zero);
+    this.scene.add(this.inst);
+    // hide dead voxels with a zero matrix
+    tmpMatrix.makeScale(0, 0, 0);
+    for (let i = 0; i < count; i++) this.inst.setMatrixAt(i, tmpMatrix);
+    this.inst.instanceMatrix.needsUpdate = true;
+    if (this.inst.instanceColor) this.inst.instanceColor.needsUpdate = true;
+  }
+
+  /** Rebuilds instanced mesh after a grid-size change. */
+  rebuild() {
+    this.scene.remove(this.inst);
+    this.inst.dispose();
+    this.buildVoxels();
+    this.scene.remove(this.cage);
+    this.cage.geometry.dispose();
+    this.cage.material.dispose();
+    this.buildCube();
+    this.syncVoxels();
+  }
+
+  resize() {
+    const wrap = this.canvas.parentElement;
+    const css = Math.max(160, wrap.clientWidth - 12);
+    this.canvas.style.width = `${css}px`;
+    this.canvas.style.height = `${css}px`;
+    this.renderer.setSize(css, css, false);
+    this.camera.aspect = 1;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Refreshes instance matrices + colours from the world (call after steps/paint). */
+  syncVoxels() {
+    const { world } = this;
+    const n = world.n;
+    const offset = (n - 1) / 2;
+    let visible = 0;
+    for (let z = 0; z < n; z++) {
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          const i = (z * n + y) * n + x;
+          const alive = world.cells[i] === 1;
+          if (alive) {
+            const scale = world.ages[i] <= 1 ? 1.18 : 1;
+            tmpMatrix.makeScale(scale, scale, scale);
+            tmpPos.set(x - offset, y - offset, z - offset);
+            tmpMatrix.setPosition(tmpPos);
+            this.inst.setMatrixAt(i, tmpMatrix);
+            this.inst.setColorAt(i, voxelColor(world.ages[i]));
+            visible++;
+          }
+        }
+      }
+    }
+    // dead voxels collapse to zero scale (only when they were visible last sync)
+    for (let i = 0; i < this.wasAlive.length; i++) {
+      if (this.wasAlive[i] && world.cells[i] === 0) {
+        tmpMatrix.makeScale(0, 0, 0);
+        this.inst.setMatrixAt(i, tmpMatrix);
+      }
+    }
+    this.wasAlive = world.cells;
+    this.inst.instanceMatrix.needsUpdate = true;
+    if (this.inst.instanceColor) this.inst.instanceColor.needsUpdate = true;
+    return visible;
+  }
+
+  render(dt) {
+    if (this.disposed) return;
+    this.controls.update(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Screen point -> {x,y,z} of the voxel at that point (or null). */
+  voxelAt(clientX, clientY) {
+    const r = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - r.left) / r.width) * 2 - 1,
+      -((clientY - r.top) / r.height) * 2 + 1
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const hits = ray.intersectObject(this.inst, false);
+    if (!hits.length) return null;
+    const instanceId = hits[0].instanceId;
+    if (instanceId == null) return null;
+    const n = this.world.n;
+    return {
+      x: instanceId % n,
+      y: Math.floor(instanceId / n) % n,
+      z: Math.floor(instanceId / (n * n)),
+      faceNormal: hits[0].face ? hits[0].face.normal.clone() : null,
+    };
+  }
+
+  /** Cell adjacent to the tapped face (for painting "on" the surface). */
+  paintTarget(clientX, clientY) {
+    const hit = this.voxelAt(clientX, clientY);
+    if (!hit) return null;
+    const n = this.world.n;
+    const put = (v) => ((v % n) + n) % n;
+    if (hit.faceNormal) {
+      const nx = Math.round(hit.faceNormal.x);
+      const ny = Math.round(hit.faceNormal.y);
+      const nz = Math.round(hit.faceNormal.z);
+      return { x: put(hit.x + nx), y: put(hit.y + ny), z: put(hit.z + nz) };
+    }
+    return { x: hit.x, y: hit.y, z: hit.z };
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.controls.dispose();
+    this.renderer.dispose();
+  }
+}

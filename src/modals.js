@@ -133,19 +133,102 @@ export function openPatterns(app) {
   }
 }
 
+/** 3D B/S builder: 27 toggles (0-26) in three rows, live formula. */
+export function openConstructor3d(app) {
+  const { body, close } = openModal("ctorTitle");
+
+  const note = document.createElement("p");
+  note.textContent = t("ctor3dNote");
+  const formula = document.createElement("p");
+  formula.className = "ctor-formula";
+  const updFormula = () => {
+    formula.textContent = t("ctorFormula", [app.world3d.ruleText()]);
+  };
+
+  const mkRow = (labelKey, setKey) => {
+    const label = document.createElement("p");
+    label.textContent = t(labelKey);
+    const grid = document.createElement("div");
+    grid.className = "bs-grid";
+    const cells = [];
+    for (let n = 0; n <= 26; n++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "bs-cell";
+      b.textContent = String(n);
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => {
+        const cur = new Set(app.world3d.rule[setKey]);
+        cur.has(n) ? cur.delete(n) : cur.add(n);
+        b.classList.toggle("on", cur.has(n));
+        b.setAttribute("aria-pressed", String(cur.has(n)));
+        if (setKey === "b") app.applyCustomRule3d([...cur].sort((a, z) => a - z), app.world3d.rule.s);
+        else app.applyCustomRule3d(app.world3d.rule.b, [...cur].sort((a, z) => a - z));
+        updFormula();
+      });
+      grid.append(b);
+      cells.push(b);
+    }
+    body.append(label, grid);
+    return cells;
+  };
+
+  const bRow = mkRow("ctorBorn", "b");
+  const sRow = mkRow("ctorSurvive", "s");
+  const mark = (row, set) => row.forEach((c, n) => {
+    const on = set.has(n);
+    c.classList.toggle("on", on);
+    c.setAttribute("aria-pressed", String(on));
+  });
+  mark(bRow, new Set(app.world3d.rule.b));
+  mark(sRow, new Set(app.world3d.rule.s));
+
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "btn";
+  reset.textContent = t("ctorReset");
+  reset.addEventListener("click", () => {
+    app.applyCustomRule3d([5], [4, 5]);
+    mark(bRow, new Set([5]));
+    mark(sRow, new Set([4, 5]));
+    updFormula();
+  });
+  body.append(note, formula, reset);
+  updFormula();
+}
+
+/** Reason string for a neighbour count against a rule. */
+function reasonKey(n, alive, rule) {
+  if (alive) {
+    if (rule.s.length === 0) return "hintNoSurvive";
+    if (rule.s.includes(n)) return "hintAlive";
+    return n < Math.min(...rule.s) ? "hintFew" : "hintMany";
+  }
+  return rule.b.includes(n) ? "hintBorn" : "hintDead";
+}
+
 /** "Why did this cell die / why was it born" hint for a tapped cell. */
 export function openHint(app, cell) {
   const { body, close } = openModal("hintTitle");
   const n = app.world.neighbours(cell.x, cell.y);
   const alive = app.world.cells[cell.y * app.world.cols + cell.x] === 1;
-  let key;
-  if (alive) {
-    key = n < 2 ? "hintLonely" : n <= 3 ? "hintAlive" : "hintOvercrowd";
-  } else {
-    key = app.world.rule.b.includes(n) ? "hintBorn" : "hintDead";
-  }
   const p = document.createElement("p");
-  p.textContent = t(key, [n]);
+  p.textContent = t(reasonKey(n, alive, app.world.rule), [n]);
+  const ok = document.createElement("button");
+  ok.type = "button";
+  ok.className = "btn primary";
+  ok.textContent = t("hintClose");
+  ok.addEventListener("click", close);
+  body.append(p, ok);
+}
+
+/** 3D variant of the hint (26-neighbour cube). */
+export function openHint3d(app, cell) {
+  const { body, close } = openModal("hintTitle");
+  const n = app.world3d.neighbours(cell.x, cell.y, cell.z);
+  const alive = app.world3d.cells[(cell.z * app.world3d.n + cell.y) * app.world3d.n + cell.x] === 1;
+  const p = document.createElement("p");
+  p.textContent = t(reasonKey(n, alive, app.world3d.rule), [n]);
   const ok = document.createElement("button");
   ok.type = "button";
   ok.className = "btn primary";

@@ -8,6 +8,7 @@ const STEPS = [
   { target: ".presets", title: "tut3Title", text: "tut3Text" },
   { target: ".speed-row", title: "tut4Title", text: "tut4Text" },
   { target: "#btn-constructor", title: "tut5Title", text: "tut5Text" },
+  { target: "#btn-view3d", title: "tut6Title", text: "tut6Text" },
 ];
 
 /** Shows the 5-step tutorial; marks it done in storage when finished. */

@@ -18,8 +18,31 @@
       </div>
     </header>
 
+    <section class="mode-switch" aria-label="Режим">
+      <button id="btn-view2d" class="mode-btn is-active" type="button" data-i18n="view2d">Поле</button>
+      <button id="btn-view3d" class="mode-btn" type="button" data-i18n="view3d">Куб</button>
+    </section>
+
     <section class="board-wrap">
       <canvas id="board" role="img" aria-label="Игровое поле клеточного автомата"></canvas>
+    </section>
+
+    <section class="cube-wrap" hidden>
+      <canvas id="view3d" aria-label="Трёхмерное поле клеточного автомата"></canvas>
+      <p class="cube-tip" data-i18n="cubeTip">Крути куб пальцем · тап — зажечь воксель</p>
+    </section>
+
+    <section class="presets presets-3d" hidden aria-label="Правила 3D">
+      <button class="chip preset3d is-active" type="button" data-preset3d="bays4555" data-i18n="preset3dBays">4555</button>
+      <button class="chip preset3d" type="button" data-preset3d="dense5766" data-i18n="preset3dDense">5766</button>
+      <button class="chip preset3d" type="button" data-preset3d="seeds3d" data-i18n="preset3dSeeds">Семена 3D</button>
+      <button class="chip preset3d" type="button" data-preset3d="conway3d" data-i18n="preset3dConway">Конвей 3D</button>
+    </section>
+
+    <section class="speed-row cube-size-row" hidden aria-label="Размер куба">
+      <label for="cube-size" data-i18n="cubeSize">Куб</label>
+      <input id="cube-size" type="range" min="0" max="2" step="1" value="1" aria-label="Размер куба" />
+      <span class="cube-size-label" id="cube-size-label" data-i18n="cubeSizeLabel" data-arg="24">24³</span>
     </section>
 
     <section class="stats" aria-label="Статистика">

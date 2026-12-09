@@ -4,17 +4,21 @@ import { applyLang, t } from "./i18n.js";
 import { load, save } from "./storage.js";
 import { initOnboarding } from "./onboarding.js";
 import { App } from "./app.js";
-import { openConstructor, openPatterns, openHint } from "./modals.js";
+import { openConstructor, openConstructor3d, openPatterns, openHint, openHint3d } from "./modals.js";
 import { openTutorial } from "./tutorial.js";
 
 let app = null;
 
 function initApp() {
   app = new App({
-    openHint: (cell) => openHint(app, cell),
+    openHint: (cell) => cell && openHint(app, cell),
+    openHint3d: (cell) => openHint3d(app, cell),
   });
 
-  document.getElementById("btn-constructor").addEventListener("click", () => openConstructor(app));
+  document.getElementById("btn-constructor").addEventListener("click", () => {
+    if (app.mode === "3d") openConstructor3d(app);
+    else openConstructor(app);
+  });
   document.getElementById("btn-patterns").addEventListener("click", () => openPatterns(app));
   document.getElementById("btn-open-guide").addEventListener("click", () => openTutorial(app));
 

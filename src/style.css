@@ -48,6 +48,69 @@ body.has-onboarding .shell {
   display: none;
 }
 
+/* --- Mode switch --- */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid #1c2944;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.mode-btn {
+  min-height: 36px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mode-btn.is-active {
+  background: #0c2230;
+  color: #d9fbff;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.25);
+}
+
+/* --- 3D cube --- */
+.cube-wrap {
+  background: var(--panel);
+  border: 1px solid #1c2944;
+  border-radius: var(--radius);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#view3d {
+  display: block;
+  touch-action: none;
+  border-radius: 8px;
+  background: #04060b;
+}
+
+.cube-tip {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.presets-3d {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.cube-size-row .cube-size-label {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
+}
+
 /* --- Top bar --- */
 .topbar {
   display: flex;
