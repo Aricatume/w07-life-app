@@ -1,36 +1,86 @@
 <!doctype html>
 <html lang="ru" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self';" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="description" content="Жизнь — клеточные автоматы: рисуй, запускай, изобретай свои правила B/S" />
   <title>Жизнь — клеточные автоматы</title>
-  <link rel="stylesheet" href="./style.css" />
+  <script type="module" crossorigin src="./assets/index-Cv3ysz6P.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CxvO4uwg.css">
 </head>
 <body>
-  <main class="shell">
+  <main class="shell" aria-label="Игра «Жизнь»">
     <header class="topbar">
-      <span class="brand">Жизнь — клеточные автоматы</span>
-      <button id="btn-open-guide" class="btn-guide" type="button">Гид</button>
-    </header>
-    <section id="view-first-session" class="card">
-      <p class="kicker">Первый вход · 15 секунд</p>
-      <h1 id="hero-title">Жизнь — клеточные автоматы</h1>
-      <p id="hero-sub">Короткое и ясное знакомство: один понятный шаг без лишних настроек и шума.</p>
-      <div class="meta-strip">
-        <span class="chip">Чистый старт</span>
-        <span class="chip">Свой ритм</span>
-        <span class="chip">Локальное сохранение</span>
+      <h1 class="title" data-i18n="title">Жизнь</h1>
+      <div class="topbar-actions">
+        <button id="btn-open-guide" class="icon-btn" type="button" aria-label="Как играть">?</button>
+        <button id="btn-lang" class="icon-btn" type="button" aria-label="Язык / Language">EN</button>
       </div>
-      <button id="btn-hero-start" class="btn primary" type="button">Начать первый шаг</button>
+    </header>
+
+    <section class="board-wrap">
+      <canvas id="board" role="img" aria-label="Игровое поле клеточного автомата"></canvas>
     </section>
-    <section id="view-core" class="card hidden">
-      <h2 id="core-step-title">Рабочая панель</h2>
-      <p id="core-step-body">Основное действие готово к работе. Вернуться к описанию всегда можно кнопкой «Гид».</p>
-      <button id="btn-core-action" class="btn primary" type="button">Выполнить шаг</button>
-      <p id="core-feedback" class="feedback hidden"></p>
+
+    <section class="stats" aria-label="Статистика">
+      <span class="stat" id="stat-gen" data-i18n="statGen" data-arg="0">Поколение 0</span>
+      <span class="stat" id="stat-pop" data-i18n="statPop" data-arg="0">Клеток 0</span>
+      <span class="stat rule" id="rule-label" data-i18n="ruleLabel" data-arg="B3/S23">Правило: B3/S23</span>
+      <canvas id="spark" width="72" height="24" aria-hidden="true"></canvas>
+    </section>
+
+    <section class="presets" aria-label="Наборы правил">
+      <button class="chip preset is-active" type="button" data-preset="conway" data-i18n="presetConway">Conway</button>
+      <button class="chip preset" type="button" data-preset="highlife" data-i18n="presetHighlife">HighLife</button>
+      <button class="chip preset" type="button" data-preset="daynight" data-i18n="presetDaynight">День и ночь</button>
+      <button class="chip preset" type="button" data-preset="seeds" data-i18n="presetSeeds">Семена</button>
+      <button class="chip preset" type="button" data-preset="lifewithoutdeath" data-i18n="presetLwd">Жизнь без смерти</button>
+      <button class="chip preset" type="button" data-preset="replicator" data-i18n="presetReplicator">Репликатор</button>
+      <button class="chip preset" type="button" data-preset="maze" data-i18n="presetMaze">Лабиринт</button>
+      <button class="chip preset" type="button" data-preset="diamoeba" data-i18n="presetDiamoeba">Амёба</button>
+    </section>
+
+    <section class="controls" aria-label="Управление">
+      <button id="btn-play" class="btn primary" type="button" data-i18n="play">▶ Пуск</button>
+      <button id="btn-step" class="btn" type="button" data-i18n="step">Шаг</button>
+      <button id="btn-clear" class="btn" type="button" data-i18n="clear">Очистить</button>
+      <button id="btn-random" class="btn" type="button" data-i18n="random">Случайно</button>
+      <button id="btn-constructor" class="btn" type="button" data-i18n="constructor">Конструктор</button>
+      <button id="btn-patterns" class="btn" type="button" data-i18n="patterns">Узоры</button>
+    </section>
+
+    <section class="speed-row" aria-label="Скорость">
+      <label for="speed" data-i18n="speed">Скорость</label>
+      <input id="speed" type="range" min="0" max="10" step="1" value="5" aria-label="Скорость симуляции" />
     </section>
   </main>
-  <script src="./app.js"></script>
+
+  <section id="onboarding" class="onboarding" hidden>
+    <div class="slides">
+      <div class="slide" data-slide="0">
+        <h2 data-i18n="ob1Title">Клетки живут по простым правилам</h2>
+        <p data-i18n="ob1Text">Поле — это мир клеток. Каждая клетка видит только 8 соседей. Всё остальное — математика.</p>
+        <p class="muted" data-i18n="ob1Hint">Ты можешь рисовать пальцем и запускать время.</p>
+      </div>
+      <div class="slide" hidden data-slide="1">
+        <h2 data-i18n="ob2Title">Три закона жизни</h2>
+        <p data-i18n="ob2Text">Меньше 2 соседей — одиночество, клетка гаснет. Ровно 2–3 — клетка живёт. Больше 3 — перенаселение.</p>
+        <p class="muted" data-i18n="ob2Hint">Ровно 3 соседа у пустой клетки — рождается новая.</p>
+      </div>
+      <div class="slide" hidden data-slide="2">
+        <h2 data-i18n="ob3Title">Правило можно изобрести</h2>
+        <p data-i18n="ob3Text">«B3/S23» — это формула: B — при скольких соседях рождаться, S — при скольких выживать.</p>
+        <p class="muted" data-i18n="ob3Hint">В конструкторе собери свою формулу и смотри, что получится.</p>
+      </div>
+    </div>
+    <div class="ob-actions">
+      <button id="btn-ob-next" class="btn primary" type="button" data-i18n="obNext">Дальше</button>
+      <button id="btn-ob-skip" class="btn ghost" type="button" data-i18n="obSkip">Пропустить</button>
+    </div>
+    <div class="ob-dots" aria-hidden="true"><span class="dot is-active"></span><span class="dot"></span><span class="dot"></span></div>
+  </section>
+
+  <div id="overlay-root"></div>
 </body>
 </html>

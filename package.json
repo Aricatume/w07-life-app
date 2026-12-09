@@ -1,0 +1,16 @@
+{
+  "name": "w07-life-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Жизнь — клеточные автоматы (Cognition OS W07): Life-like пресеты, конструктор B/S, неоновая визуализация",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node tests/test_engine.js && python3 tests/test_smoke.py",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
