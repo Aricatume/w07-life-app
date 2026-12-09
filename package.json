@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node tests/test_engine.js && python3 tests/test_smoke.py",
+    "test": "node tests/test_engine.js && node tests/test_engine3d.js && python3 tests/test_smoke.py",
     "preview": "vite preview"
   },
   "devDependencies": {
