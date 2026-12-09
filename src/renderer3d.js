@@ -54,6 +54,10 @@ export class Renderer3D {
     const mat = new THREE.LineBasicMaterial({ color: 0x2a4a75, transparent: true, opacity: 0.55 });
     this.cage = new THREE.LineSegments(geo, mat);
     this.scene.add(this.cage);
+    // invisible solid box: raycast target so taps on empty space can paint the surface
+    const solid = new THREE.Mesh(new THREE.BoxGeometry(n, n, n), new THREE.MeshBasicMaterial({ visible: false }));
+    this.surface = solid;
+    this.scene.add(solid);
   }
 
   buildVoxels() {
@@ -102,35 +106,31 @@ export class Renderer3D {
     const { world } = this;
     const n = world.n;
     const offset = (n - 1) / 2;
-    let visible = 0;
-    for (let z = 0; z < n; z++) {
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          const i = (z * n + y) * n + x;
-          const alive = world.cells[i] === 1;
-          if (alive) {
-            const scale = world.ages[i] <= 1 ? 1.18 : 1;
-            tmpMatrix.makeScale(scale, scale, scale);
-            tmpPos.set(x - offset, y - offset, z - offset);
-            tmpMatrix.setPosition(tmpPos);
-            this.inst.setMatrixAt(i, tmpMatrix);
-            this.inst.setColorAt(i, voxelColor(world.ages[i]));
-            visible++;
-          }
-        }
+    for (let i = 0; i < world.cells.length; i++) {
+      const alive = world.cells[i] === 1;
+      const was = this.wasAlive[i] === 1;
+      if (alive === was) {
+        if (alive) this.inst.setColorAt(i, voxelColor(world.ages[i])); // age fade
+        continue;
       }
-    }
-    // dead voxels collapse to zero scale (only when they were visible last sync)
-    for (let i = 0; i < this.wasAlive.length; i++) {
-      if (this.wasAlive[i] && world.cells[i] === 0) {
+      if (alive) {
+        const x = i % n;
+        const y = Math.floor(i / n) % n;
+        const z = Math.floor(i / (n * n));
+        const scale = world.ages[i] <= 1 ? 1.18 : 1;
+        tmpMatrix.makeScale(scale, scale, scale);
+        tmpPos.set(x - offset, y - offset, z - offset);
+        tmpMatrix.setPosition(tmpPos);
+        this.inst.setMatrixAt(i, tmpMatrix);
+        this.inst.setColorAt(i, voxelColor(world.ages[i]));
+      } else {
         tmpMatrix.makeScale(0, 0, 0);
         this.inst.setMatrixAt(i, tmpMatrix);
       }
     }
-    this.wasAlive = world.cells;
+    this.wasAlive.set(world.cells); // snapshot copy, never an alias
     this.inst.instanceMatrix.needsUpdate = true;
     if (this.inst.instanceColor) this.inst.instanceColor.needsUpdate = true;
-    return visible;
   }
 
   render(dt) {
@@ -161,19 +161,29 @@ export class Renderer3D {
     };
   }
 
-  /** Cell adjacent to the tapped face (for painting "on" the surface). */
+  /** Cell on the cube surface under the tap (raycast against the invisible solid box). */
   paintTarget(clientX, clientY) {
-    const hit = this.voxelAt(clientX, clientY);
-    if (!hit) return null;
+    const r = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - r.left) / r.width) * 2 - 1,
+      -((clientY - r.top) / r.height) * 2 + 1
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const hits = ray.intersectObject(this.surface, false);
+    if (!hits.length || !hits[0].face) return null;
+    const h = hits[0];
     const n = this.world.n;
-    const put = (v) => ((v % n) + n) % n;
-    if (hit.faceNormal) {
-      const nx = Math.round(hit.faceNormal.x);
-      const ny = Math.round(hit.faceNormal.y);
-      const nz = Math.round(hit.faceNormal.z);
-      return { x: put(hit.x + nx), y: put(hit.y + ny), z: put(hit.z + nz) };
-    }
-    return { x: hit.x, y: hit.y, z: hit.z };
+    const offset = (n - 1) / 2;
+    const nx = Math.round(h.face.normal.x);
+    const ny = Math.round(h.face.normal.y);
+    const nz = Math.round(h.face.normal.z);
+    const clamp = (v) => Math.max(0, Math.min(n - 1, v));
+    return {
+      x: clamp(Math.floor(h.point.x + offset - nx * 0.02)),
+      y: clamp(Math.floor(h.point.y + offset - ny * 0.02)),
+      z: clamp(Math.floor(h.point.z + offset - nz * 0.02)),
+    };
   }
 
   dispose() {

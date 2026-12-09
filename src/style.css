@@ -18,6 +18,11 @@
   box-sizing: border-box;
 }
 
+/* The hidden attribute must always win over author display rules. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;

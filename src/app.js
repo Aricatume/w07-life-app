@@ -93,7 +93,7 @@ export class App {
     const saved = load("world3d", null);
     if (saved) return World3D.restore(saved);
     const w = new World3D({ n: CUBE_SIZES.m });
-    w.seedSphere(w.n * 0.28);
+    w.seedSphere(w.n * 0.25);
     w.gen = 0;
     return w;
   }
@@ -181,7 +181,7 @@ export class App {
     if (n === this.world3d.n) return;
     this.pause();
     this.world3d = new World3D({ n });
-    this.world3d.seedSphere(n * 0.28);
+    this.world3d.seedSphere(n * 0.25);
     if (this.renderer3d) {
       this.renderer3d.world = this.world3d;
       this.renderer3d.rebuild();
@@ -250,14 +250,16 @@ export class App {
       if (moved >= 8) return; // rotation drag, not a tap
       if (!this.renderer3d) return;
       const hit = this.renderer3d.voxelAt(e.clientX, e.clientY);
-      if (!hit) return;
       if (this.drawMode === "eraser") {
+        if (!hit) return;
         this.world3d.paint(hit.x, hit.y, hit.z, 0);
-      } else if (this.world3d.cells[(hit.z * this.world3d.n + hit.y) * this.world3d.n + hit.x] === 1) {
-        this.hooks.openHint3d({ x: hit.x, y: hit.y, z: hit.z });
-        return;
       } else {
-        const target = this.renderer3d.paintTarget(e.clientX, e.clientY) || hit;
+        if (hit && this.world3d.cells[(hit.z * this.world3d.n + hit.y) * this.world3d.n + hit.x] === 1) {
+          this.hooks.openHint3d({ x: hit.x, y: hit.y, z: hit.z });
+          return;
+        }
+        const target = this.renderer3d.paintTarget(e.clientX, e.clientY);
+        if (!target) return;
         this.world3d.paint(target.x, target.y, target.z, 1);
       }
       this.renderer3d.syncVoxels();
