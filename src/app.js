@@ -2,6 +2,7 @@
 import { World, GRID_SIZES } from "./world.js";
 import { BoardRenderer } from "./renderer.js";
 import { World3D } from "./world3d.js";
+import { SliceView } from "./sliceview.js";
 import { PRESETS, PATTERNS } from "./engine/life.js";
 import { PRESETS3D, CUBE_SIZES } from "./engine/life3d.js";
 import { t } from "./i18n.js";
@@ -31,6 +32,8 @@ export class App {
     this.canvas3d = document.getElementById("view3d");
     this.renderer = new BoardRenderer(this.canvas, this.world);
     this.renderer3d = null; // lazy: three.js loads on first "Куб" switch
+    this.sliceView = new SliceView(document.getElementById("slice"), this.world3d);
+    this.sliceDirty = true;
 
     this.el = {
       play: document.getElementById("btn-play"),
@@ -55,9 +58,18 @@ export class App {
       cubeWrap: document.querySelector(".cube-wrap"),
       presetsWrap3d: document.querySelector(".presets-3d"),
       cubeSizeRow: document.querySelector(".cube-size-row"),
+      slicePanel: document.querySelector(".slice-panel"),
+      slice: document.getElementById("slice"),
+      sliceLayer: document.getElementById("slice-layer"),
+      sliceLayerLabel: document.getElementById("slice-layer-label"),
+      axisX: document.getElementById("axis-x"),
+      axisY: document.getElementById("axis-y"),
+      axisZ: document.getElementById("axis-z"),
     };
 
     this.wireControls();
+    this.wireSliceControls();
+    this.refreshSliceLayerUi();
     this.setMode(this.mode === "3d" ? "3d" : "2d", { initial: true });
     this.renderer.resize();
     if (this.mode === "3d") this.ensure3d();
@@ -108,6 +120,69 @@ export class App {
 
   // ---------- mode ----------
 
+  wireSliceControls() {
+    const setAxis = (axis, btn) => {
+      this.sliceView.axis = axis;
+      this.sliceView.clampLayer();
+      [this.el.axisX, this.el.axisY, this.el.axisZ].forEach((b) => b.classList.toggle("is-active", b === btn));
+      this.refreshSliceLayerUi();
+      this.sliceDirty = true;
+      if (this.renderer3d) this.renderer3d.setSlice(axis, this.sliceView.layer);
+    };
+    this.el.axisX.addEventListener("click", () => setAxis("x", this.el.axisX));
+    this.el.axisY.addEventListener("click", () => setAxis("y", this.el.axisY));
+    this.el.axisZ.addEventListener("click", () => setAxis("z", this.el.axisZ));
+
+    this.el.sliceLayer.addEventListener("input", () => {
+      this.sliceView.layer = Number(this.el.sliceLayer.value);
+      this.refreshSliceLayerUi();
+      this.sliceDirty = true;
+      if (this.renderer3d) this.renderer3d.setSlice(this.sliceView.axis, this.sliceView.layer);
+    });
+
+    // draw on the slice with drag (same pen/eraser as everywhere)
+    let drawing = false;
+    const apply = (e) => {
+      const cell = this.sliceView.cellAt(e.clientX, e.clientY);
+      if (!cell) return;
+      const i = this.sliceView.indexOf(cell.r, cell.c);
+      const value = this.drawMode === "pen" ? 1 : 0;
+      if (this.world3d.cells[i] !== value) {
+        const { x, y, z } = this.sliceView.toCoords(cell.r, cell.c);
+        this.world3d.paint(x, y, z, value);
+        if (this.renderer3d) this.renderer3d.syncVoxels();
+        this.sliceDirty = true;
+      }
+    };
+    const onDown = (e) => {
+      drawing = true;
+      this.el.slice.setPointerCapture(e.pointerId);
+      apply(e);
+    };
+    const onMove = (e) => {
+      if (drawing) apply(e);
+    };
+    const onUp = (e) => {
+      if (!drawing) return;
+      drawing = false;
+      this.pushHistory();
+      this.refreshStats();
+      this.scheduleSave();
+      if (this.renderer3d) this.renderer3d.syncVoxels();
+    };
+    this.el.slice.addEventListener("pointerdown", onDown);
+    this.el.slice.addEventListener("pointermove", onMove);
+    this.el.slice.addEventListener("pointerup", onUp);
+    this.el.slice.addEventListener("pointercancel", () => (drawing = false));
+  }
+
+  refreshSliceLayerUi() {
+    const n = this.world3d.n;
+    this.el.sliceLayer.max = String(n - 1);
+    this.el.sliceLayer.value = String(this.sliceView.layer);
+    this.el.sliceLayerLabel.textContent = `${this.sliceView.layer + 1}/${n}`;
+  }
+
   setMode(mode, opts = {}) {
     this.mode = mode;
     this.pause();
@@ -120,9 +195,17 @@ export class App {
     this.el.cubeWrap.hidden = !is3d;
     this.el.presetsWrap3d.hidden = !is3d;
     this.el.cubeSizeRow.hidden = !is3d;
+    this.el.slicePanel.hidden = !is3d;
     this.el.patterns.hidden = is3d;
     this.el.eraser.hidden = false;
-    if (is3d) this.ensure3d().then((r) => r.resize());
+    this.sliceDirty = true;
+    if (is3d) {
+      this.ensure3d().then((r) => {
+        r.resize();
+        r.setSlice(this.sliceView.axis, this.sliceView.layer);
+      });
+      this.sliceView.resize();
+    }
     if (!opts.initial) {
       save("mode", mode);
       this.refreshStats();
@@ -182,12 +265,17 @@ export class App {
     this.pause();
     this.world3d = new World3D({ n });
     this.world3d.seedSphere(n * 0.25);
+    this.sliceView.world = this.world3d;
+    this.sliceView.clampLayer();
+    this.refreshSliceLayerUi();
     if (this.renderer3d) {
       this.renderer3d.world = this.world3d;
       this.renderer3d.rebuild();
+      this.renderer3d.setSlice(this.sliceView.axis, this.sliceView.layer);
     }
     this.el.cubeSizeLabel.setAttribute("data-arg", String(n));
     this.el.cubeSizeLabel.textContent = t("cubeSizeLabel", [n]);
+    this.sliceDirty = true;
     this.reflectRule();
     this.refreshStats();
     this.scheduleSave();
@@ -263,6 +351,7 @@ export class App {
         this.world3d.paint(target.x, target.y, target.z, 1);
       }
       this.renderer3d.syncVoxels();
+      this.sliceDirty = true;
       this.pushHistory();
       this.refreshStats();
       this.scheduleSave();
@@ -356,6 +445,10 @@ export class App {
         this.renderer3d.syncVoxels();
         this.renderer3d.render(dt);
       }
+      if (this.sliceDirty) {
+        this.sliceDirty = false;
+        this.sliceView.render();
+      }
     } else {
       this.world.decayFade();
       this.renderer.draw();
@@ -364,6 +457,7 @@ export class App {
   }
 
   afterStep() {
+    this.sliceDirty = true;
     this.refreshStats();
     this.scheduleSave();
   }

@@ -45,6 +45,23 @@
       <span class="cube-size-label" id="cube-size-label" data-i18n="cubeSizeLabel" data-arg="24">24³</span>
     </section>
 
+    <section class="slice-panel" hidden>
+      <div class="slice-head">
+        <span class="slice-title" data-i18n="sliceTitle">Слой</span>
+        <div class="axis-group" role="group" aria-label="Ось среза">
+          <button id="axis-x" class="axis-btn" type="button">X</button>
+          <button id="axis-y" class="axis-btn" type="button">Y</button>
+          <button id="axis-z" class="axis-btn is-active" type="button">Z</button>
+        </div>
+        <span class="slice-layer-label" id="slice-layer-label">12/24</span>
+      </div>
+      <canvas id="slice" aria-label="Редактор среза куба"></canvas>
+      <div class="speed-row">
+        <label for="slice-layer" data-i18n="sliceLayer">Слой</label>
+        <input id="slice-layer" type="range" min="0" max="23" step="1" value="12" aria-label="Номер слоя" />
+      </div>
+    </section>
+
     <section class="stats" aria-label="Статистика">
       <span class="stat" id="stat-gen" data-i18n="statGen" data-arg="0">Поколение 0</span>
       <span class="stat" id="stat-pop" data-i18n="statPop" data-arg="0">Клеток 0</span>

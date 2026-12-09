@@ -116,6 +116,65 @@ body.has-onboarding .shell {
   text-align: right;
 }
 
+/* --- Slice editor --- */
+.slice-panel {
+  background: var(--panel);
+  border: 1px solid #1c2944;
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.axis-group {
+  display: flex;
+  gap: 4px;
+}
+
+.axis-btn {
+  width: 40px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #1c2944;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.axis-btn.is-active {
+  border-color: var(--accent);
+  color: #d9fbff;
+  background: #0c2230;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
+}
+
+.slice-layer-label {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+}
+
+#slice {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  touch-action: none;
+  border-radius: 8px;
+  background: #04060b;
+}
+
 /* --- Top bar --- */
 .topbar {
   display: flex;

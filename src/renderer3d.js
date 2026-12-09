@@ -87,6 +87,15 @@ export class Renderer3D {
     this.scene.remove(this.cage);
     this.cage.geometry.dispose();
     this.cage.material.dispose();
+    this.scene.remove(this.surface);
+    this.surface.geometry.dispose();
+    this.surface.material.dispose();
+    if (this.slicePlane) {
+      this.scene.remove(this.slicePlane);
+      this.slicePlane.geometry.dispose();
+      this.slicePlane.material.dispose();
+      this.slicePlane = null;
+    }
     this.buildCube();
     this.syncVoxels();
   }
@@ -99,6 +108,32 @@ export class Renderer3D {
     this.renderer.setSize(css, css, false);
     this.camera.aspect = 1;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Positions the slice-highlight square at the given axis/layer (editor aid). */
+  setSlice(axis, layer) {
+    const n = this.world.n;
+    const offset = (n - 1) / 2;
+    const h = n / 2 - 0.5;
+    if (!this.slicePlane) {
+      const pts = [new THREE.Vector3(-h, -h, 0), new THREE.Vector3(h, -h, 0), new THREE.Vector3(h, h, 0), new THREE.Vector3(-h, h, 0), new THREE.Vector3(-h, -h, 0)];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.75 });
+      this.slicePlane = new THREE.Line(geo, mat);
+      this.scene.add(this.slicePlane);
+    }
+    const p = layer - offset;
+    this.slicePlane.rotation.set(0, 0, 0);
+    this.slicePlane.position.set(0, 0, 0);
+    if (axis === "y") {
+      this.slicePlane.rotation.x = -Math.PI / 2;
+      this.slicePlane.position.y = p;
+    } else if (axis === "x") {
+      this.slicePlane.rotation.y = Math.PI / 2;
+      this.slicePlane.position.x = p;
+    } else {
+      this.slicePlane.position.z = p;
+    }
   }
 
   /** Refreshes instance matrices + colours from the world (call after steps/paint). */
