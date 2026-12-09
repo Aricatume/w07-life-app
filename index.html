@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="description" content="Жизнь — клеточные автоматы: рисуй, запускай, изобретай свои правила B/S" />
+  <title>Жизнь — клеточные автоматы</title>
+  <script type="module" crossorigin src="./assets/index-YBNGS-4l.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-cC3jyB43.css">
+</head>
+<body>
+  <main class="shell" aria-label="Игра «Жизнь»">
+    <header class="topbar">
+      <h1 class="title" data-i18n="title">Жизнь</h1>
+      <div class="topbar-actions">
+        <button id="btn-open-guide" class="icon-btn" type="button" aria-label="Как играть">?</button>
+        <button id="btn-lang" class="icon-btn" type="button" aria-label="Язык / Language">EN</button>
+      </div>
+    </header>
+
+    <section class="mode-switch" aria-label="Режим">
+      <button id="btn-view2d" class="mode-btn is-active" type="button" data-i18n="view2d">Поле</button>
+      <button id="btn-view3d" class="mode-btn" type="button" data-i18n="view3d">Куб</button>
+    </section>
+
+    <section class="board-wrap">
+      <canvas id="board" role="img" aria-label="Игровое поле клеточного автомата"></canvas>
+    </section>
+
+    <section class="cube-wrap" hidden>
+      <canvas id="view3d" aria-label="Трёхмерное поле клеточного автомата"></canvas>
+      <p class="cube-tip" data-i18n="cubeTip">Крути куб пальцем · тап — зажечь воксель</p>
+    </section>
+
+    <section class="presets presets-3d" hidden aria-label="Правила 3D">
+      <button class="chip preset3d is-active" type="button" data-preset3d="bays4555" data-i18n="preset3dBays">4555</button>
+      <button class="chip preset3d" type="button" data-preset3d="dense5766" data-i18n="preset3dDense">5766</button>
+      <button class="chip preset3d" type="button" data-preset3d="seeds3d" data-i18n="preset3dSeeds">Семена 3D</button>
+      <button class="chip preset3d" type="button" data-preset3d="conway3d" data-i18n="preset3dConway">Конвей 3D</button>
+    </section>
+
+    <section class="speed-row cube-size-row" hidden aria-label="Размер куба">
+      <label for="cube-size" data-i18n="cubeSize">Куб</label>
+      <input id="cube-size" type="range" min="0" max="2" step="1" value="1" aria-label="Размер куба" />
+      <span class="cube-size-label" id="cube-size-label" data-i18n="cubeSizeLabel" data-arg="24">24³</span>
+    </section>
+
+    <section class="slice-panel" hidden>
+      <div class="slice-head">
+        <span class="slice-title" data-i18n="sliceTitle">Слой</span>
+        <div class="axis-group" role="group" aria-label="Ось среза">
+          <button id="axis-x" class="axis-btn" type="button">X</button>
+          <button id="axis-y" class="axis-btn" type="button">Y</button>
+          <button id="axis-z" class="axis-btn is-active" type="button">Z</button>
+        </div>
+        <span class="slice-layer-label" id="slice-layer-label">12/24</span>
+      </div>
+      <canvas id="slice" aria-label="Редактор среза куба"></canvas>
+      <div class="speed-row">
+        <label for="slice-layer" data-i18n="sliceLayer">Слой</label>
+        <input id="slice-layer" type="range" min="0" max="23" step="1" value="12" aria-label="Номер слоя" />
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Статистика">
+      <span class="stat" id="stat-gen" data-i18n="statGen" data-arg="0">Поколение 0</span>
+      <span class="stat" id="stat-pop" data-i18n="statPop" data-arg="0">Клеток 0</span>
+      <span class="stat rule" id="rule-label" data-i18n="ruleLabel" data-arg="B3/S23">Правило: B3/S23</span>
+      <canvas id="spark" width="72" height="24" aria-hidden="true"></canvas>
+    </section>
+
+    <section class="presets" aria-label="Наборы правил">
+      <button class="chip preset is-active" type="button" data-preset="conway" data-i18n="presetConway">Conway</button>
+      <button class="chip preset" type="button" data-preset="highlife" data-i18n="presetHighlife">HighLife</button>
+      <button class="chip preset" type="button" data-preset="daynight" data-i18n="presetDaynight">День и ночь</button>
+      <button class="chip preset" type="button" data-preset="seeds" data-i18n="presetSeeds">Семена</button>
+      <button class="chip preset" type="button" data-preset="lifewithoutdeath" data-i18n="presetLwd">Жизнь без смерти</button>
+      <button class="chip preset" type="button" data-preset="replicator" data-i18n="presetReplicator">Репликатор</button>
+      <button class="chip preset" type="button" data-preset="maze" data-i18n="presetMaze">Лабиринт</button>
+      <button class="chip preset" type="button" data-preset="diamoeba" data-i18n="presetDiamoeba">Амёба</button>
+    </section>
+
+    <section class="controls" aria-label="Управление">
+      <button id="btn-play" class="btn primary" type="button" data-i18n="play">▶ Пуск</button>
+      <button id="btn-step" class="btn" type="button" data-i18n="step">Шаг</button>
+      <button id="btn-clear" class="btn" type="button" data-i18n="clear">Очистить</button>
+      <button id="btn-random" class="btn" type="button" data-i18n="random">Случайно</button>
+      <button id="btn-constructor" class="btn" type="button" data-i18n="constructor">Конструктор</button>
+      <button id="btn-patterns" class="btn" type="button" data-i18n="patterns">Узоры</button>
+      <button id="btn-eraser" class="btn" type="button" data-i18n="eraser">Ластик</button>
+    </section>
+
+    <section class="speed-row" aria-label="Скорость">
+      <label for="speed" data-i18n="speed">Скорость</label>
+      <input id="speed" type="range" min="0" max="10" step="1" value="5" aria-label="Скорость симуляции" />
+    </section>
+
+    <section class="speed-row" aria-label="Плотность">
+      <label for="density" data-i18n="density">Плотность</label>
+      <input id="density" type="range" min="5" max="60" step="5" value="20" aria-label="Плотность случайного заполнения" />
+    </section>
+  </main>
+
+  <section id="onboarding" class="onboarding" hidden>
+    <div class="slides">
+      <div class="slide" data-slide="0">
+        <h2 data-i18n="ob1Title">Клетки живут по простым правилам</h2>
+        <p data-i18n="ob1Text">Поле — это мир клеток. Каждая клетка видит только 8 соседей. Всё остальное — математика.</p>
+        <ul class="ob-bullets">
+          <li data-i18n="ob1b1">Рисуй клетки пальцем</li>
+          <li data-i18n="ob1b2">Запускай время и наблюдай</li>
+          <li data-i18n="ob1b3">Меняй правила и изобретай свои</li>
+        </ul>
+        <p class="muted" data-i18n="ob1Hint">Ты можешь рисовать пальцем и запускать время.</p>
+      </div>
+      <div class="slide" hidden data-slide="1">
+        <h2 data-i18n="ob2Title">Три закона жизни</h2>
+        <p data-i18n="ob2Text">Меньше 2 соседей — одиночество, клетка гаснет. Ровно 2–3 — клетка живёт. Больше 3 — перенаселение.</p>
+        <p class="muted" data-i18n="ob2Hint">Ровно 3 соседа у пустой клетки — рождается новая.</p>
+      </div>
+      <div class="slide" hidden data-slide="2">
+        <h2 data-i18n="ob3Title">Правило можно изобрести</h2>
+        <p data-i18n="ob3Text">«B3/S23» — это формула: B — при скольких соседях рождаться, S — при скольких выживать.</p>
+        <p class="muted" data-i18n="ob3Hint">В конструкторе собери свою формулу и смотри, что получится.</p>
+      </div>
+    </div>
+    <div class="ob-actions">
+      <button id="btn-ob-next" class="btn primary" type="button" data-i18n="obNext">Дальше</button>
+      <button id="btn-ob-skip" class="btn ghost" type="button" data-i18n="obSkip">Пропустить</button>
+    </div>
+    <div class="ob-dots" aria-hidden="true"><span class="dot is-active"></span><span class="dot"></span><span class="dot"></span></div>
+  </section>
+
+  <div id="overlay-root"></div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "bundle_sha256": "287733bc8b3f61c1ff6b6af0ef87f5927837ef904ac18d136c8ed7006fa20a42",
+  "files": {
+    ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "assets/index-YBNGS-4l.js": "abcec228a3b5d96ba59ed0bdefab69f1b3452ecce59f383cc5d83a2e5cf0bd38",
+    "assets/index-cC3jyB43.css": "fb5a0af3b8eb8b87b90ee0a499effc8be33848944239c5e0b61958c5fc84d63a",
+    "assets/renderer3d-DyRNokM4.js": "ddd35c7e1ea3dde79481a9f4ad21b255e63488d506868a56ba1bec0a2e263a68",
+    "catalog.json": "5b56590f7f7867d978798f3497b9312f98bffd3d84774bee6ff29a618e3d09e4",
+    "index.html": "4bd9eac35c6691a6c4a3594068ccdabdfcbb59635da55bf0fd755bf31ef868ac"
+  }
+}
